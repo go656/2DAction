@@ -1,5 +1,15 @@
 ﻿#include <iostream>
+#include <string>
+#include <vector>
+#include <cmath>
 #include <SDL.h>
+
+bool IsSolidTile(const std::vector<std::string>& tileMap, int col, int row)
+{
+	if (row < 0 || row >= tileMap.size()) return false;
+	if (col < 0 || col >= tileMap[row].size()) return false;
+	return tileMap[row][col] == '#';
+}
 
 int main(int argc, char* argv[])
 {
@@ -8,6 +18,23 @@ int main(int argc, char* argv[])
 
 	const int floorHeight = 48;
 	const float floorY = windowHeight - floorHeight;
+
+	const int tileSize = 48;
+	const int mapOffsetY = 12;
+
+	std::vector<std::string> tileMap = {
+		"....................",
+		"....................",
+		"..........###.......",
+		"....................",
+		".....####...........",
+		"....................",
+		"............####....",
+		"....................",
+		"..####..............",
+		"....................",
+		"####################"
+	};
 
 	const float moveSpeed = 260.0f;        // ピクセル毎秒
 	const float jumpSpeed = 720.0f;
@@ -94,24 +121,68 @@ int main(int argc, char* argv[])
 		if (playerX < 0.0f) playerX = 0.0f;
 		else if (playerX > windowWidth - playerWidth) playerX = windowWidth - playerWidth;
 
+		{
+			int leftCol = static_cast<int>(std::floor(playerX / tileSize));
+			int rightCol = static_cast<int>(std::floor((playerX + playerWidth - 0.01f) / tileSize));
+			int topRow = static_cast<int>(std::floor((playerY - mapOffsetY) / tileSize));
+			int bottomRow = static_cast<int>(std::floor((playerY + playerHeight - mapOffsetY - 0.01f) / tileSize));
+
+			for (int row = topRow; row <= bottomRow; ++row) {
+				for (int col = leftCol; col <= rightCol; ++col) {
+					if (IsSolidTile(tileMap, col, row)) {
+						if (velocityX > 0) {
+							playerX = col * tileSize - playerWidth;
+						}
+						else if (velocityX < 0) {
+							playerX = (col + 1) * tileSize;
+						}
+					}
+				}
+			}
+		}
+
 		velocityY += gravity * dt;
 		playerY += velocityY * dt;
-		if (playerY + playerHeight >= floorY) {
-			playerY = floorY - playerHeight;
-			velocityY = 0.0f;
-			onGround = true;
-		} else {
-			onGround = false;
+
+		onGround = false;
+
+		{
+			int leftCol = static_cast<int>(std::floor(playerX / tileSize));
+			int rightCol = static_cast<int>(std::floor((playerX + playerWidth - 0.01f) / tileSize));
+			int topRow = static_cast<int>(std::floor((playerY - mapOffsetY) / tileSize));
+			int bottomRow = static_cast<int>(std::floor((playerY + playerHeight - mapOffsetY - 0.01f) / tileSize));
+
+			for (int row = topRow; row <= bottomRow; ++row) {
+				for (int col = leftCol; col <= rightCol; ++col) {
+					if (IsSolidTile(tileMap, col, row)) {
+						if (velocityY > 0) {
+							playerY = row * tileSize + mapOffsetY - playerHeight;
+							velocityY = 0.0f;
+							onGround = true;
+						}
+						else if (velocityY < 0) {
+							playerY = (row + 1) * tileSize + mapOffsetY;
+							velocityY = 0.0f;
+						}
+					}
+				}
+			}
 		}
 
 		SDL_SetRenderDrawColor(renderer, 30, 40, 60, 255);  // 背景の色
 		SDL_RenderClear(renderer);
 
-		SDL_Rect floorRect = { 0, (int)floorY, windowWidth, floorHeight };
-		SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);  // 床の色
-		SDL_RenderFillRect(renderer, &floorRect);
+		for (int row = 0; row < tileMap.size(); ++row) {
+			for (int col = 0; col < tileMap[row].size(); ++col) {
+				if (tileMap[row][col] == '#') {
+					SDL_Rect tileRect = { col * tileSize, row * tileSize + mapOffsetY, tileSize, tileSize };
+					SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);  // タイルの色
+					SDL_RenderFillRect(renderer, &tileRect);
+				}
+			}
+		}
 
-		SDL_Rect playerRect = { (int)playerX, (int)playerY, playerWidth, playerHeight };
+		SDL_Rect playerRect = { static_cast<int>(playerX), static_cast<int>(playerY), playerWidth, playerHeight };
 		SDL_SetRenderDrawColor(renderer, 0, 0, 255, 255);  // プレイヤーの色
 		SDL_RenderFillRect(renderer, &playerRect);
 
