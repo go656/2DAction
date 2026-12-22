@@ -201,10 +201,10 @@ int main(int argc, char* argv[])
 		SDL_SetWindowTitle(window, cleared ? "Clear! Press R to restart" : "2DAction");
 
 		if (cleared) {
-			SDL_SetRenderDrawColor(renderer, 30, 80, 60, 255);  // クリア時の背景色
+			SDL_SetRenderDrawColor(renderer, 127, 255, 127, 255);  // クリア時の背景色
 		}
 		else {
-			SDL_SetRenderDrawColor(renderer, 30, 40, 60, 255);  // 背景色
+			SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);  // 背景色
 		}
 		SDL_RenderClear(renderer);
 
@@ -212,7 +212,7 @@ int main(int argc, char* argv[])
 			for (int col = 0; col < tileMap[row].size(); ++col) {
 				if (tileMap[row][col] == '#') {
 					SDL_Rect tileRect = { col * tileSize - static_cast<int>(cameraX), row * tileSize + mapOffsetY, tileSize, tileSize };
-					SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);  // タイルの色
+					SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);  // タイルの色
 					SDL_RenderFillRect(renderer, &tileRect);
 				}
 				else if (tileMap[row][col] == 'G') {
