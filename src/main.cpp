@@ -10,6 +10,7 @@ int main(int argc, char* argv[])
 	const float floorY = windowHeight - floorHeight;
 
 	const float moveSpeed = 260.0f;        // ピクセル毎秒
+	const float jumpSpeed = 720.0f;
 	const float dt = 1.0f / 60.0f;         // 1フレームの時間
 
 	const float gravity = 1800.0f;
@@ -70,6 +71,14 @@ int main(int argc, char* argv[])
 				if (event.key.keysym.sym == SDLK_ESCAPE) {
 					running = false;
 				}
+				else if (event.key.keysym.sym == SDLK_SPACE ||
+					event.key.keysym.sym == SDLK_UP ||
+					event.key.keysym.sym == SDLK_w) {
+					if (onGround) {
+						velocityY = -jumpSpeed;
+						onGround = false;
+					}
+				}
 			}
 		}
 		
@@ -77,8 +86,8 @@ int main(int argc, char* argv[])
 
 		velocityX = 0.0f;
 		
-		if (keys[SDL_SCANCODE_LEFT])  velocityX -= moveSpeed;
-		if (keys[SDL_SCANCODE_RIGHT]) velocityX += moveSpeed;
+		if (keys[SDL_SCANCODE_LEFT] || keys[SDL_SCANCODE_A])  velocityX -= moveSpeed;
+		if (keys[SDL_SCANCODE_RIGHT] || keys[SDL_SCANCODE_D]) velocityX += moveSpeed;
 		
 		playerX += velocityX * dt;
 		
