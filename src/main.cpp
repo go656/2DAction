@@ -16,42 +16,35 @@ int main(int argc, char* argv[])
 	const int windowWidth = 960;
 	const int windowHeight = 540;
 
-	const int floorHeight = 48;
-	const float floorY = windowHeight - floorHeight;
-
-	const int tileSize = 48;
-	const int mapOffsetY = 12;
-
 	std::vector<std::string> tileMap = {
-		"....................",
-		"....................",
-		"..........###.......",
-		"....................",
-		".....####...........",
-		"....................",
-		"............####....",
-		"....................",
-		"..####..............",
-		"....................",
-		"####################"
+		"........................................",
+		"........................................",
+		"..........###...............###.........",
+		"........................................",
+		".....####...........####................",
+		"........................................",
+		"............####...........####.........",
+		"........................................",
+		"..####..........####..........####......",
+		".........#...........................G..",
+		"###############...######################"
 	};
 
-	const float moveSpeed = 260.0f;        // ピクセル毎秒
-	const float jumpSpeed = 720.0f;
-	const float dt = 1.0f / 60.0f;         // 1フレームの時間
-
-	const float gravity = 1800.0f;
+	const int tileSize = 48;
+	const int mapWidth = static_cast<int>(tileMap[0].size()) * tileSize;
+	const int mapHeight = static_cast<int>(tileMap.size()) * tileSize;
+	const int mapOffsetY = 12;
 
 	const int playerWidth = 32;
 	const int playerHeight = 48;
 
-	float playerX = 100.0f;
-	float playerY = 100.0f;
+	const float startX = 100.0f;
+	const float startY = 100.0f;
 
-	float velocityX = 0.0f;
-	float velocityY = 0.0f;
-
-	bool onGround = false;
+	const float dt = 1.0f / 60.0f;         // 1フレームの時間
+	const float moveSpeed = 260.0f;        // ピクセル毎秒
+	const float jumpSpeed = 720.0f;
+	const float gravity = 1800.0f;
 
 	if (SDL_Init(SDL_INIT_VIDEO) != 0) {
 		std::cerr << "SDL_Init failed: " << SDL_GetError() << '\n';
@@ -85,7 +78,17 @@ int main(int argc, char* argv[])
 		SDL_Quit();
 		return 1;
 	}
-		
+
+	float playerX = startX;
+	float playerY = startY;
+
+	float velocityX = 0.0f;
+	float velocityY = 0.0f;
+
+	bool onGround = false;
+
+	bool cleared = false;
+
 	bool running = true;
 	
 	while (running) {
@@ -97,6 +100,13 @@ int main(int argc, char* argv[])
 			if (event.type == SDL_KEYDOWN) {
 				if (event.key.keysym.sym == SDLK_ESCAPE) {
 					running = false;
+				}
+				else if (event.key.keysym.sym == SDLK_r) {
+					playerX = startX;
+					playerY = startY;
+					velocityX = 0.0f;
+					velocityY = 0.0f;
+					cleared = false;
 				}
 				else if (event.key.keysym.sym == SDLK_SPACE ||
 					event.key.keysym.sym == SDLK_UP ||
@@ -119,7 +129,7 @@ int main(int argc, char* argv[])
 		playerX += velocityX * dt;
 		
 		if (playerX < 0.0f) playerX = 0.0f;
-		else if (playerX > windowWidth - playerWidth) playerX = windowWidth - playerWidth;
+		else if (playerX > mapWidth - playerWidth) playerX = mapWidth - playerWidth;
 
 		{
 			int leftCol = static_cast<int>(std::floor(playerX / tileSize));
@@ -169,20 +179,51 @@ int main(int argc, char* argv[])
 			}
 		}
 
-		SDL_SetRenderDrawColor(renderer, 30, 40, 60, 255);  // 背景の色
+		if (playerY > windowHeight) {
+			playerX = startX;
+			playerY = startY;
+			velocityX = 0.0f;
+			velocityY = 0.0f;
+		}
+
+		int centerCol = static_cast<int>(std::floor((playerX + playerWidth / 2.0f) / tileSize));
+		int centerRow = static_cast<int>(std::floor((playerY + playerHeight / 2.0f - mapOffsetY) / tileSize));
+		if (centerRow >= 0 && centerRow < static_cast<int>(tileMap.size()) &&
+			centerCol >= 0 && centerCol < static_cast<int>(tileMap[centerRow].size()) &&
+			tileMap[centerRow][centerCol] == 'G') {
+			cleared = true;
+		}
+
+		float cameraX = playerX + playerWidth / 2.0f - windowWidth / 2.0f;
+		if (cameraX < 0.0f) cameraX = 0.0f;
+		else if (cameraX > mapWidth - windowWidth) cameraX = mapWidth - windowWidth;
+
+		SDL_SetWindowTitle(window, cleared ? "Clear! Press R to restart" : "2DAction");
+
+		if (cleared) {
+			SDL_SetRenderDrawColor(renderer, 30, 80, 60, 255);  // クリア時の背景色
+		}
+		else {
+			SDL_SetRenderDrawColor(renderer, 30, 40, 60, 255);  // 背景色
+		}
 		SDL_RenderClear(renderer);
 
 		for (int row = 0; row < tileMap.size(); ++row) {
 			for (int col = 0; col < tileMap[row].size(); ++col) {
 				if (tileMap[row][col] == '#') {
-					SDL_Rect tileRect = { col * tileSize, row * tileSize + mapOffsetY, tileSize, tileSize };
+					SDL_Rect tileRect = { col * tileSize - static_cast<int>(cameraX), row * tileSize + mapOffsetY, tileSize, tileSize };
 					SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);  // タイルの色
+					SDL_RenderFillRect(renderer, &tileRect);
+				}
+				else if (tileMap[row][col] == 'G') {
+					SDL_Rect tileRect = { col * tileSize - static_cast<int>(cameraX), row * tileSize + mapOffsetY, tileSize, tileSize };
+					SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);  // ゴールの色
 					SDL_RenderFillRect(renderer, &tileRect);
 				}
 			}
 		}
 
-		SDL_Rect playerRect = { static_cast<int>(playerX), static_cast<int>(playerY), playerWidth, playerHeight };
+		SDL_Rect playerRect = { static_cast<int>(playerX - cameraX), static_cast<int>(playerY), playerWidth, playerHeight };
 		SDL_SetRenderDrawColor(renderer, 0, 0, 255, 255);  // プレイヤーの色
 		SDL_RenderFillRect(renderer, &playerRect);
 
